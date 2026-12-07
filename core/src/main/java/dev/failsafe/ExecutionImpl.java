@@ -24,6 +24,7 @@ import dev.failsafe.spi.PolicyExecutor;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,18 +72,24 @@ class ExecutionImpl<R> implements ExecutionInternal<R> {
    * Creates a new execution for the {@code policies}.
    */
   ExecutionImpl(List<? extends Policy<R>> policies) {
-    policyExecutors = new ArrayList<>(policies.size());
+    int policyCount = policies.size();
     attempts = new AtomicInteger();
     executions = new AtomicInteger();
     latest = new AtomicReference<>(this);
     previousResult = null;
 
     // Create policy executors
-    ListIterator<? extends Policy<R>> policyIterator = policies.listIterator(policies.size());
-    for (int i = 0; policyIterator.hasPrevious(); i++) {
-      Policy<R> policy = Assert.notNull(policyIterator.previous(), "policies");
-      PolicyExecutor<R> policyExecutor = policy.toExecutor(i);
-      policyExecutors.add(policyExecutor);
+    if (policyCount == 1) {
+      Policy<R> policy = Assert.notNull(policies.get(0), "policies");
+      policyExecutors = Collections.singletonList(policy.toExecutor(0));
+    } else {
+      policyExecutors = new ArrayList<>(policyCount);
+      ListIterator<? extends Policy<R>> policyIterator = policies.listIterator(policyCount);
+      for (int i = 0; policyIterator.hasPrevious(); i++) {
+        Policy<R> policy = Assert.notNull(policyIterator.previous(), "policies");
+        PolicyExecutor<R> policyExecutor = policy.toExecutor(i);
+        policyExecutors.add(policyExecutor);
+      }
     }
   }
 
